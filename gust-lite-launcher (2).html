@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GUST Lite</title>
+  <style>
+    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#101116; color:#f4f4f5; font:14px system-ui,sans-serif; }
+    #app { position:fixed; inset:0; width:100%; height:100%; border:0; background:#fff; }
+    #status { position:fixed; z-index:5; left:12px; bottom:12px; max-width:min(560px,calc(100vw - 24px)); padding:10px 13px; border:1px solid #3b3d49; border-radius:10px; background:rgba(20,21,28,.95); color:#eee; box-shadow:0 4px 24px #0005; }
+    #status a { color:#9dc2ff; }
+    #status button { margin-left:8px; border:0; border-radius:6px; padding:5px 9px; cursor:pointer; }
+    #status.hidden { display:none; }
+  </style>
+</head>
+<body>
+  <iframe id="app" title="GUST Lite" allow="fullscreen; clipboard-read; clipboard-write" allowfullscreen></iframe>
+  <div id="status">
+    Fetching the GUST Lite HTML…
+    <a id="direct" href="https://cdn.jsdelivr.net/gh/brotataomc/GUST-host-and-improvements-@main/GUST-Lite-improved.html" target="_blank" rel="noopener noreferrer">Open source directly</a>
+    <button id="hide" type="button">Hide</button>
+    <div id="detail" style="margin-top:6px;color:#b8bac5;font-size:12px">This version downloads the HTML text first, then opens it as an HTML document instead of letting the browser guess its content type.</div>
+  </div>
+  <script>
+    (async () => {
+      const sourceUrl = "https://cdn.jsdelivr.net/gh/brotataomc/GUST-host-and-improvements-@main/GUST-Lite-improved.html";
+      const frame = document.getElementById("app");
+      const status = document.getElementById("status");
+      const detail = document.getElementById("detail");
+      document.getElementById("hide").addEventListener("click", () => status.classList.add("hidden"));
+
+      try {
+        const response = await fetch(sourceUrl, { cache: "no-cache" });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        let source = await response.text();
+
+        // Give relative scripts, stylesheets, and assets the original CDN base URL.
+        const baseTag = '<base href="' + sourceUrl.replace(/"/g, "&quot;") + '">';
+        if (/<head(?:\s[^>]*)?>/i.test(source)) {
+          source = source.replace(/<head(?:\s[^>]*)?>/i, match => match + "\n" + baseTag);
+        } else {
+          source = baseTag + source;
+        }
+
+        const blob = new Blob([source], { type: "text/html;charset=utf-8" });
+        const objectUrl = URL.createObjectURL(blob);
+        frame.src = objectUrl;
+        detail.textContent = "Loaded as an HTML document. The code is fetched from the live jsDelivr URL each time this launcher opens.";
+      } catch (error) {
+        detail.textContent = "Could not fetch or render the page (" + error.message + "). Try “Open source directly”; if that also shows code, the host may be serving the file with an incorrect content type.";
+      }
+    })();
+  </script>
+</body>
+</html>
